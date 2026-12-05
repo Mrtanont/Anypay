@@ -4,9 +4,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    paths:
-      - 'personal_finance_android_project.zip'
-      - '.github/workflows/main.yml'
+    branches: [ main ]
 
 jobs:
   build:
@@ -22,30 +20,25 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
       - name: Extract project
         run: |
           sudo apt-get update
           sudo apt-get install -y unzip
           unzip -o personal_finance_android_project.zip -d source
 
-      - name: Find and build Android project
+      - name: Build APK
         run: |
-          WRAPPER=$(find source -type f -name gradlew | head -n 1)
-
-          if [ -z "$WRAPPER" ]; then
-            echo "ไม่พบไฟล์ gradlew ใน ZIP"
-            echo "ต้องตรวจสอบโครงสร้างโปรเจกต์ก่อน Build"
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$WRAPPER")
-          cd "$PROJECT_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          cd source/personal_finance_android
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: AnyPay-Android-APK
-          path: source/**/build/outputs/apk/debug/*.apk
+          path: source/personal_finance_android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
